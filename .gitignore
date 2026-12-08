@@ -1,0 +1,8 @@
+# Sicherungsdateien der App (enthalten eure eigenen Rezepte und Fotos) nie hochladen
+kochfuchs-sicherung-*.json
+.DS_Store
+Thumbs.db
+
+# Private Notizen für Claude Code (Namen, Pfade, Links) – nie hochladen
+CLAUDE.local.md
+*.local.md
