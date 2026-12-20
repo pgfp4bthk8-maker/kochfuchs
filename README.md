@@ -2,7 +2,7 @@
 
 Koch-App für Familien: einfache Rezepte zum Kochen mit Kindern (etwa 8 bis 14 Jahre), Schritt für Schritt erklärt, mit klaren Angaben für Backofen, Herd, Mixer und Co. Gebaut fürs iPad als Web-App vom Home-Bildschirm, läuft aber auch auf Handy und PC.
 
-**Version:** 1.0.0. Was sich in jeder Version geändert hat, steht in [`CHANGELOG.md`](CHANGELOG.md).
+**Version:** 1.0.1. Was sich in jeder Version geändert hat, steht in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Was die App kann
 
