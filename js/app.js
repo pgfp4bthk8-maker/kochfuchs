@@ -6,7 +6,7 @@ import { S, save, OWN, loadOwn, dbOk, trashOwn, restoreOwn, purgeOwn, backupData
 import { initTimers, startTimer, timerFor, clock, unlockAudio } from './timer.js';
 import { viewEdit } from './edit.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 
 const app = document.getElementById('app');
 const ui = { cat: 'alle', q: '', homeScroll: 0 };
@@ -573,7 +573,9 @@ document.addEventListener('keydown', (e) => {
 });
 window.addEventListener('hashchange', render);
 // Ton fürs Klingeln beim ersten Fingertipp freischalten
-document.addEventListener('pointerdown', unlockAudio, { once: true });
+// bei jedem Fingertipp und beim Zurückkehren in die App: Ton wieder freischalten (iPad stellt ihn beim Sperren stumm)
+document.addEventListener('pointerdown', unlockAudio);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) unlockAudio(); });
 
 async function start() {
   await loadOwn();

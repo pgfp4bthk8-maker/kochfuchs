@@ -13,11 +13,13 @@ let onChange = () => {};
 export function unlockAudio() {
   try {
     if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
+    // iPad: nach Sperren oder App-Wechsel steht der Ton oft auf „suspended“ oder „interrupted“
+    if (actx.state !== 'running') actx.resume();
   } catch (e) { /* ohne Ton geht es auch */ }
 }
 
 function beep() {
+  unlockAudio();
   if (!actx) return;
   const t0 = actx.currentTime;
   [0, 0.25, 0.5].forEach((d, i) => {
@@ -104,11 +106,14 @@ function tick() {
         <div class="ringicon">⏰</div>
         <h2>Zeit ist um!</h2>
         <p>${esc(t.label)}</p>
+        <p class="ringhint" hidden>🔈 Kein Ton? Tipp einmal irgendwo auf den Bildschirm.</p>
         <button class="btn big primary" data-ringoff="${esc(t.id)}">✓ Alles klar – aus</button>
         <button class="btn" data-ringplus="${esc(t.id)}">+ 1 Minute</button>
       </div>`;
       box.hidden = false;
     }
+    const hint = box.querySelector('.ringhint');
+    if (hint) hint.hidden = !!actx && actx.state === 'running';
     if (!beepLoop) { beep(); beepLoop = setInterval(beep, 1200); }
   } else {
     box.hidden = true;

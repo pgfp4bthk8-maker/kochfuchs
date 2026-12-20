@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.0.1 – 20.12.2026
+Der Timer klingelt zuverlässiger.
+- Wenn du das iPad zwischendurch sperrst oder in eine andere App wechselst, wird der Klingelton jetzt bei jedem Tipp und beim Zurückkommen wieder eingeschaltet. Vorher konnte das Fenster „Zeit ist um!“ ohne Ton erscheinen.
+- Bleibt es trotzdem stumm, steht im Fenster der Hinweis „Kein Ton? Tipp einmal irgendwo auf den Bildschirm.“
+
 ## 1.0.0 – 08.12.2026
 Erste Version von Kochfuchs.
 - **16 fertige Rezepte** für Kinder von 8 bis 14 Jahren, in vier Bereichen: Hauptgerichte (z. B. Nudeln mit Tomatensoße, Pizza vom Blech), Backen & Süßes (z. B. Schoko-Muffins, Butterkekse), Frühstück & Snacks (z. B. Pfannkuchen, Smoothie, Popcorn) sowie Gesund & Gemüse (z. B. Kürbissuppe, Hummus).
