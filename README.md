@@ -36,3 +36,11 @@ Dann im Browser `http://localhost:8011` öffnen. Der Server braucht keine Zusatz
 ## Technik
 
 Reines HTML, CSS und JavaScript ohne Build-Schritt und ohne fremde Bibliotheken. Eigene Rezepte liegen in IndexedDB im Browser, Einstellungen in localStorage. Ein Service Worker hält die App offline bereit. Die App-Symbole erzeugt `tools/make-icons.py` (Python mit Pillow).
+
+## Rechte und Lizenz
+
+© 2026 pgfp4bthk8-maker. **Alle Rechte vorbehalten.**
+
+Der Code von Kochfuchs liegt öffentlich auf GitHub, damit die App über GitHub Pages kostenlos erreichbar ist. Das ist **keine Open-Source-Lizenz**. Ansehen und die App benutzen ist erlaubt. Kopieren, Verändern, Weitergeben oder Veröffentlichen – ganz oder in Teilen, auch als Grundlage für eine eigene App – nur mit schriftlicher Erlaubnis.
+
+Die Rezepte in der App sind selbst geschrieben.
