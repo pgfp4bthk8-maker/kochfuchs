@@ -6,7 +6,7 @@ import { S, save, OWN, loadOwn, dbOk, trashOwn, restoreOwn, purgeOwn, backupData
 import { initTimers, startTimer, timerFor, clock, unlockAudio } from './timer.js';
 import { viewEdit } from './edit.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.2';
 
 const app = document.getElementById('app');
 const ui = { cat: 'alle', q: '', homeScroll: 0 };
