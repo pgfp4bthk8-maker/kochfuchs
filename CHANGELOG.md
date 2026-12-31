@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.0.2 – 31.12.2026
+- Ein Update löscht nicht mehr den Offline-Speicher deiner anderen Apps, die im selben Browser laufen. Sie starten danach weiterhin ohne Internet.
+
 ## 1.0.0 – 08.12.2026
 Erste Version von Kochfuchs.
 - **16 fertige Rezepte** für Kinder von 8 bis 14 Jahren, in vier Bereichen: Hauptgerichte (z. B. Nudeln mit Tomatensoße, Pizza vom Blech), Backen & Süßes (z. B. Schoko-Muffins, Butterkekse), Frühstück & Snacks (z. B. Pfannkuchen, Smoothie, Popcorn) sowie Gesund & Gemüse (z. B. Kürbissuppe, Hummus).
