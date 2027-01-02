@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.2.0 – 02.01.2027
+Jetzt wird zusammen gekocht, und es gibt Abzeichen zu sammeln.
+- **Zusammen kochen:** Legt unter „Mehr“ eure Kinder an, mit Name, Tierbild und Stufe (Anfänger, Geübt oder Profi). Beim Bereitlegen tippt ihr an, wer heute mitkocht. Die App verteilt die Schritte gerecht und passend zum Können, und in jedem Schritt steht groß, wer dran ist. Passt es nicht, tippt ihr auf „Tauschen“. Auch „Vorlesen“ sagt, wer dran ist.
+- **Sicher verteilt:** Heiße und scharfe Schritte bekommt das Kind mit der höchsten Stufe „zusammen mit einem Erwachsenen“. Kochen nur Anfänger mit, übernimmt ein Erwachsener.
+- **Abzeichen:** Wer verschiedene Rezepte kocht, sammelt Abzeichen: Erster Löffel (1), Pfannen-Ass (5), Küchen-Star (10) und Meister-Fuchs (16 fertige Rezepte). Jedes Kind sammelt für sich, und ihr sammelt als Familie. Was schon im Kochtagebuch steht, zählt für die Familie mit.
+- **Kochtagebuch mit „Wer war dabei?“:** Am Ende des Rezepts tippt ihr an, wer mitgekocht hat. Für ältere Einträge könnt ihr das unter „Mehr“ nachtragen.
+- **Mehr Hinweise „Mit Erwachsenen“:** Fünf heiße Schritte hatten noch keinen Hinweis, zum Beispiel das Pizzablech aus dem Ofen holen und die heiße Brühe aufgießen.
+- **Sicherung:** Kinder und Abzeichen sind in der Sicherungsdatei dabei. Die App erinnert jetzt auch ans Sichern, wenn sich im Kochtagebuch etwas geändert hat. Die Namen bleiben auf eurem Gerät und in eurer Sicherungsdatei.
+
 ## 1.1.0 – 02.01.2027
 Kochen wird bequemer, und der Timer ist zuverlässiger.
 - **Schritte vorlesen lassen:** Im Kochmodus gibt es oben rechts den Knopf „🔊 Vorlesen“. Die App liest den Schritt mit der deutschen Stimme eures Geräts vor, auch die Einstellung für Ofen oder Herd. Nochmal tippen stoppt. Klingelt ein Timer, hört das Vorlesen auf. Gibt es auf dem Gerät keine deutsche Stimme, fehlt der Knopf.

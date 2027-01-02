@@ -235,6 +235,7 @@ export function viewEdit(id, copy, ctx) {
       delete S.have[saved.id];
       delete S.servings[saved.id];
       delete S.cookAt[saved.id];
+      delete S.team[saved.id];
       save();
       draft = null;
       toast('💾 Rezept gespeichert');
