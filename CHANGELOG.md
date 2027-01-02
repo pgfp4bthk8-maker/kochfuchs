@@ -1,5 +1,16 @@
 # Änderungen
 
+## 1.1.0 – 02.01.2027
+Kochen wird bequemer, und der Timer ist zuverlässiger.
+- **Schritte vorlesen lassen:** Im Kochmodus gibt es oben rechts den Knopf „🔊 Vorlesen“. Die App liest den Schritt mit der deutschen Stimme eures Geräts vor, auch die Einstellung für Ofen oder Herd. Nochmal tippen stoppt. Klingelt ein Timer, hört das Vorlesen auf. Gibt es auf dem Gerät keine deutsche Stimme, fehlt der Knopf.
+- **Weiterkochen:** Habt ihr den Kochmodus verlassen, steht im Rezept „▶ Weiterkochen bei Schritt 4“. Daneben geht es „Von vorn“ los. Die App merkt sich die Stelle 12 Stunden lang.
+- **Kochtagebuch:** Am Ende eines Rezepts tippt ihr auf „✓ Das haben wir gekocht!“. Auf der Rezeptkarte steht dann z. B. „✓ 2× gekocht“, und unter „Mehr“ seht ihr, was ihr zuletzt gekocht habt. Das Kochtagebuch ist in der Sicherung dabei.
+- **Einkaufsliste nach Zutat:** Die Liste lässt sich auf „Nach Zutat“ umstellen. Gleiche Zutaten aus mehreren Rezepten werden zusammengezählt, z. B. „500 g Mehl“, und darunter steht, wofür. Auf die Liste kommen jetzt ganze Packungen: aus einer halben Dose wird eine Dose.
+- **Portionen beim Bereitlegen ändern:** Auf der Seite „Hände waschen, alles bereitlegen“ gibt es jetzt auch − und +. Eure Häkchen bleiben stehen.
+- **Umrechnen stimmt jetzt auch bei Packungen:** Bei halber Menge steht „½ Dose Tomaten (200 g)“ statt „(400 g)“. Angebrochene Päckchen Backpulver und Vanillezucker zeigt die App in gestrichenen Teelöffeln. Kleine Mengen wie ¼ TL werden nicht mehr auf ½ TL aufgerundet.
+- **Klingelton nach dem Sperren:** Wenn ihr das iPad zwischendurch sperrt oder die App wechselt, schaltet sich der Klingelton beim Zurückkommen wieder ein. Bleibt es trotzdem stumm, steht im Fenster ein Hinweis.
+- **Alte Timer erschrecken niemanden mehr:** Ein Timer von gestern klingelt nicht mehr beim nächsten Öffnen. Ist ein Timer erst kurz abgelaufen, steht dabei, wie lange das her ist.
+
 ## 1.0.2 – 31.12.2026
 - Ein Update löscht nicht mehr den Offline-Speicher deiner anderen Apps, die im selben Browser laufen. Sie starten danach weiterhin ohne Internet.
 

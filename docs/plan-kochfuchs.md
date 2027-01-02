@@ -23,7 +23,7 @@ Abgestimmt am 08.12.2026 im Interview vor dem Bau.
 - Abgleich zwischen mehreren Geräten (Online-Sync)
 - Dunkelmodus
 - Fotos für die fertigen Rezepte
-- Schritte vorlesen (Sprachausgabe)
+- ~~Schritte vorlesen (Sprachausgabe)~~ – seit 1.1.0 eingebaut
 
 ## Annahmen (vorläufig)
 
