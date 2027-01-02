@@ -234,6 +234,7 @@ export function viewEdit(id, copy, ctx) {
       const saved = await putOwn(r);
       delete S.have[saved.id];
       delete S.servings[saved.id];
+      delete S.cookAt[saved.id];
       save();
       draft = null;
       toast('💾 Rezept gespeichert');

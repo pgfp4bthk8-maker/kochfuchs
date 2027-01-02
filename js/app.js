@@ -1,12 +1,13 @@
 // Kochfuchs – Einstieg: Router und die Ansichten Startseite, Rezept, Kochmodus, Einkaufsliste, Mehr, Küchen-Regeln.
 // Das Formular für eigene Rezepte steht in edit.js.
-import { CATS, catOf, LEVELS, DEVICES, devIcon, deviceInfo, ingText, stepHtml, esc, fold, uid } from './kitchen.js';
+import { CATS, catOf, LEVELS, DEVICES, devIcon, deviceInfo, ingText, stepHtml, stepPlain, parseIng, shopIng, shopText, mergeShop, esc, fold, uid } from './kitchen.js';
 import { RECIPES } from './recipes.js';
 import { S, save, OWN, loadOwn, dbOk, trashOwn, restoreOwn, purgeOwn, backupData, markBackup, checkBackup, importBackup, backupDue, snoozeBackup, askPersist } from './store.js';
 import { initTimers, startTimer, timerFor, clock, unlockAudio } from './timer.js';
+import { initSpeak, canSpeak, isSpeaking, speak, stopSpeak } from './speak.js';
 import { viewEdit } from './edit.js';
 
-export const APP_VERSION = '1.0.2';
+export const APP_VERSION = '1.1.0';
 
 const app = document.getElementById('app');
 const ui = { cat: 'alle', q: '', homeScroll: 0 };
@@ -27,6 +28,35 @@ function yieldText(r, n) {
 }
 const devTypes = (r) => [...new Set(r.steps.filter((s) => s.dev).map((s) => s.dev.type))];
 const isFav = (id) => S.favs.includes(id);
+
+// − Portionen + (auf der Rezeptseite und beim Bereitlegen)
+const servingsHtml = (r) => `<div class="servings">
+    <button class="round" data-act="less" aria-label="weniger">−</button>
+    <span><b>${yieldText(r, servingsOf(r))}</b>${servingsOf(r) !== r.servings ? ` <button class="link" data-act="resetserv">(Original: ${r.servings})</button>` : ''}</span>
+    <button class="round" data-act="more" aria-label="mehr">+</button>
+  </div>`;
+function servingActs(r) {
+  const set = (v) => {
+    v = Math.max(1, Math.min(100, v));
+    if (v === r.servings) delete S.servings[r.id]; else S.servings[r.id] = v;
+    save();
+    render();
+  };
+  return { less: () => set(servingsOf(r) - 1), more: () => set(servingsOf(r) + 1), resetserv: () => set(r.servings) };
+}
+
+// Weiterkochen: zuletzt gesehener Schritt, gilt 12 Stunden
+function resumeStep(r) {
+  const c = S.cookAt[r.id];
+  return c && Date.now() - c.at < 12 * 3600e3 && c.n >= 1 && c.n <= r.steps.length ? c.n : 0;
+}
+
+// Kochtagebuch: Einträge aus den letzten 3 Stunden zählen als „heute schon eingetragen“
+const cookedList = (id) => S.cooked[id] || [];
+function cookedNow(id) {
+  const l = cookedList(id);
+  return l.length > 0 && Date.now() - l[l.length - 1] < 3 * 3600e3;
+}
 
 function pic(r, cls = 'pic') {
   return r.photo
@@ -89,6 +119,7 @@ function cardHtml(r) {
     <div class="cbody">
       <h3>${esc(r.title)}</h3>
       <div class="meta">${r.time ? `⏱ ${r.time} Min · ` : ''}${LEVELS[r.level]}${r.veg ? ' · 🌱' : ''}</div>
+      ${cookedList(r.id).length ? `<div class="cookedmark">✓ ${cookedList(r.id).length}× gekocht</div>` : ''}
       <div class="devs">${devTypes(r).map((t) => devIcon(t)).join('')}</div>
     </div>
     ${isFav(r.id) ? '<span class="favmark" aria-label="Liebling">⭐</span>' : ''}
@@ -137,8 +168,9 @@ function viewHome() {
 function viewRecipe(id) {
   const r = getRecipe(id);
   if (!r) return viewMissing();
-  const n = servingsOf(r);
   const f = factorOf(r);
+  const at = resumeStep(r);
+  const cooked = cookedList(r.id);
   const have = S.have[r.id] || [];
   const cat = catOf(r.cat);
   const devs = devTypes(r);
@@ -151,19 +183,17 @@ function viewRecipe(id) {
         <span class="catlabel">${cat.emoji} ${esc(cat.name)}${r.own ? ' · eigenes Rezept' : ''}</span>
         <h1>${esc(r.title)}</h1>
         ${r.intro ? `<p>${esc(r.intro)}</p>` : ''}
-        <div class="facts">${r.time ? `<span>⏱ ${r.time} Min</span>` : ''}<span>🥄 ${LEVELS[r.level]}</span>${r.veg ? '<span>🌱 Vegetarisch</span>' : ''}</div>
+        <div class="facts">${r.time ? `<span>⏱ ${r.time} Min</span>` : ''}<span>🥄 ${LEVELS[r.level]}</span>${r.veg ? '<span>🌱 Vegetarisch</span>' : ''}${cooked.length ? `<span>✓ ${cooked.length}× gekocht, zuletzt am ${fmtDate(cooked[cooked.length - 1])}</span>` : ''}</div>
       </div>
     </section>
-    ${r.steps.length ? `<a class="btn go" href="#/kochen/${esc(r.id)}/0">👩‍🍳 Los geht's – Schritt für Schritt</a>` : ''}
+    ${!r.steps.length ? '' : at
+        ? `<div class="gorow"><a class="btn go" href="#/kochen/${esc(r.id)}/${at}">▶ Weiterkochen bei Schritt ${at}</a><a class="btn big" href="#/kochen/${esc(r.id)}/0">↺ Von vorn</a></div>`
+        : `<a class="btn go" href="#/kochen/${esc(r.id)}/0">👩‍🍳 Los geht's – Schritt für Schritt</a>`}
     <div class="cols">
       <div>
         <section class="box">
           <h2>Zutaten</h2>
-          <div class="servings">
-            <button class="round" data-act="less" aria-label="weniger">−</button>
-            <span><b>${yieldText(r, n)}</b>${n !== r.servings ? ` <button class="link" data-act="resetserv">(Original: ${r.servings})</button>` : ''}</span>
-            <button class="round" data-act="more" aria-label="mehr">+</button>
-          </div>
+          ${servingsHtml(r)}
           <ul class="ings">${r.ings.map((g, i) => `<li class="${have.includes(i) ? 'have' : ''}" data-act="have" data-i="${i}"><span class="check">${have.includes(i) ? '✓' : ''}</span><span>${esc(ingText(g, f))}</span></li>`).join('')}</ul>
           <p class="hint">Tipp: Hakt ab, was ihr schon da habt.</p>
           <div class="row">
@@ -186,18 +216,10 @@ function viewRecipe(id) {
         ? `<a class="btn" href="#/bearbeiten/${esc(r.id)}">✏️ Bearbeiten</a><button class="btn danger" data-act="del">🗑 Löschen</button>`
         : `<a class="btn" href="#/kopie/${esc(r.id)}">📋 Als eigenes Rezept kopieren und ändern</a>`}
     </div>`;
-  const setServ = (v) => {
-    v = Math.max(1, Math.min(100, v));
-    if (v === r.servings) delete S.servings[r.id]; else S.servings[r.id] = v;
-    save();
-    render();
-  };
   return {
     acts: {
+      ...servingActs(r),
       fav: () => { S.favs = isFav(r.id) ? S.favs.filter((x) => x !== r.id) : S.favs.concat(r.id); save(); render(); },
-      less: () => setServ(n - 1),
-      more: () => setServ(n + 1),
-      resetserv: () => setServ(r.servings),
       have: (b) => {
         const i = Number(b.dataset.i);
         const list = S.have[r.id] || [];
@@ -211,9 +233,10 @@ function viewRecipe(id) {
         let added = 0;
         r.ings.forEach((g, i) => {
           if (have.includes(i)) return;
-          const t = ingText(g, f);
+          const s = shopIng(g, f);
+          const t = shopText(s);
           if (S.shopping.some((x) => x.t === t && x.from === r.title && !x.done)) return;
-          S.shopping.push({ id: uid(), t, from: r.title, done: false });
+          S.shopping.push({ id: uid(), t, from: r.title, done: false, g: s });
           added++;
         });
         save();
@@ -239,6 +262,9 @@ function viewCook(id, nStr) {
   const last = r.steps.length + 1;
   const n = Math.max(0, Math.min(last, Number(nStr) || 0));
   const f = factorOf(r);
+  // Stelle merken; nach „Geschafft“ fängt das Rezept wieder von vorn an
+  if (n === last) { if (S.cookAt[r.id]) { delete S.cookAt[r.id]; save(); } }
+  else if (n > 0 && (!S.cookAt[r.id] || S.cookAt[r.id].n !== n)) { S.cookAt[r.id] = { n, at: Date.now() }; save(); }
   const go = (k) => { if (k >= 0 && k <= last) location.replace(`#/kochen/${r.id}/${k}`); };
   let body = '';
   if (n === 0) {
@@ -247,7 +273,7 @@ function viewCook(id, nStr) {
     body = `
       <div class="stepkind">Bevor es losgeht</div>
       <h2 class="steptext">Hände waschen 🧼, Schürze an und alles bereitlegen.</h2>
-      <p class="sub">${esc(r.title)} · ${yieldText(r, servingsOf(r))}${f !== 1 ? ' (umgerechnet)' : ''}</p>
+      ${servingsHtml(r)}
       <ul class="ings big">${r.ings.map((g, i) => `<li class="${ready.includes(i) ? 'have' : ''}" data-act="ready" data-i="${i}"><span class="check">${ready.includes(i) ? '✓' : ''}</span><span>${esc(ingText(g, f))}</span></li>`).join('')}</ul>
       ${r.tools.length ? `<h3>Das brauchst du noch</h3><ul class="tools">${r.tools.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}`;
   } else if (n === last) {
@@ -256,8 +282,11 @@ function viewCook(id, nStr) {
         <div class="party">🎉</div>
         <h2 class="steptext">Geschafft! Guten Appetit!</h2>
         <p class="sub">Und danach: gemeinsam aufräumen 🧽 – dann macht das nächste Mal Kochen wieder Spaß.</p>
+        ${cookedNow(r.id)
+          ? `<p class="cookedok">✓ Eingetragen: ${cookedList(r.id).length}× gekocht <button class="link" data-act="uncooked">Rückgängig</button></p>`
+          : '<div class="row center"><button class="btn primary big" data-act="cooked">✓ Das haben wir gekocht!</button></div>'}
         <div class="row center">
-          <a class="btn primary big" href="#/rezept/${esc(r.id)}">Zurück zum Rezept</a>
+          <a class="btn big" href="#/rezept/${esc(r.id)}">Zurück zum Rezept</a>
           ${!isFav(r.id) ? '<button class="btn big" data-act="fav">⭐ Als Liebling merken</button>' : ''}
         </div>
       </div>`;
@@ -271,7 +300,8 @@ function viewCook(id, nStr) {
       dev = `<div class="devbox">${devIcon(s.dev.type, 'dicon large')}<div><div class="devname">${esc(d.name)}</div>${d.main ? `<div class="devmain">${esc(d.main)}</div>` : ''}${d.subs.map((x) => `<div class="devsub">${esc(x)}</div>`).join('')}</div></div>`;
     }
     body = `
-      <div class="stepkind">Schritt ${n} von ${r.steps.length}</div>
+      <div class="stephd"><div class="stepkind">Schritt ${n} von ${r.steps.length}</div>
+        <button class="btn speakbtn" data-act="speak" id="speakbtn" ${canSpeak() ? '' : 'hidden'}>${speakLabel()}</button></div>
       ${s.adult ? `<div class="adult">👋 <div><b>Mit Erwachsenen</b>${typeof s.adult === 'string' ? `<br>${esc(s.adult)}` : ''}</div></div>` : ''}
       ${dev}
       <p class="steptext">${stepHtml(s.t, r, f)}</p>
@@ -286,7 +316,7 @@ function viewCook(id, nStr) {
       <div class="cooktop">
         <a class="iconbtn" href="#/rezept/${esc(r.id)}" aria-label="Kochmodus beenden">✕</a>
         <div class="cooktitle">${esc(r.emoji)} ${esc(r.title)}</div>
-        <span class="cookn">${n}/${last - 1}</span>
+        <span class="cookn">${n < last ? `${n}/${last - 1}` : '✓'}</span>
       </div>
       <div class="progress"><div style="width:${pct}%"></div></div>
       <div class="cookbody" id="cookbody">${body}</div>
@@ -313,6 +343,25 @@ function viewCook(id, nStr) {
   }, 500);
   return {
     acts: {
+      ...servingActs(r),
+      speak: () => {
+        if (isSpeaking()) { stopSpeak(); return; }
+        const s = r.steps[n - 1];
+        const d = s.dev ? deviceInfo(s.dev, S) : null;
+        speak([
+          s.adult ? 'Mit Erwachsenen.' + (typeof s.adult === 'string' ? ' ' + s.adult : '') : '',
+          d ? [d.name, d.main].concat(d.subs.filter((x) => !x.startsWith('oder '))).filter(Boolean).join(', ') + '.' : '',
+          stepPlain(s.t, r, f),
+        ].filter(Boolean).join(' '));
+        updateSpeak();
+      },
+      cooked: () => { S.cooked[r.id] = cookedList(r.id).concat(Date.now()); save(); render(); },
+      uncooked: () => {
+        S.cooked[r.id] = cookedList(r.id).slice(0, -1);
+        if (!S.cooked[r.id].length) delete S.cooked[r.id];
+        save();
+        render();
+      },
       prev: () => go(n - 1),
       next: () => { unlockAudio(); go(n + 1); },
       timer: () => {
@@ -333,21 +382,42 @@ function viewCook(id, nStr) {
       if (e.key === 'ArrowRight') go(n + 1);
       if (e.key === 'ArrowLeft') go(n - 1);
     },
-    leave: () => { clearInterval(live); document.body.classList.remove('cooking'); },
+    leave: (same) => { if (!same) stopSpeak(); clearInterval(live); document.body.classList.remove('cooking'); },
   };
 }
 
+const speakLabel = () => (isSpeaking() ? '⏹ Stopp' : '🔊 Vorlesen');
+function updateSpeak() {
+  const b = document.getElementById('speakbtn');
+  if (b) { b.textContent = speakLabel(); b.hidden = !canSpeak(); }
+}
+
 // ---------- Einkaufsliste ----------
+
+// „Eier“ und „Ei“ sollen als dieselbe Zutat zählen: Mehrzahlen aus den fertigen Rezepten
+const NAMES = {};
+RECIPES.forEach((r) => r.ings.forEach((g) => { if (g.p) NAMES[fold(g.n)] = NAMES[fold(g.p)] = { n: g.n, p: g.p }; }));
+const canonName = (n) => NAMES[fold(n)] || null;
+const shopLines = (items) => mergeShop(items.map((it) => ({ id: it.id, from: it.from, g: it.g || shopIng(parseIng(it.t) || { a: null, u: '', n: it.t }) })), canonName);
 
 function viewShop() {
   const groups = {};
   S.shopping.forEach((it) => { (groups[it.from || ''] = groups[it.from || ''] || []).push(it); });
   const keys = Object.keys(groups).sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b, 'de')));
   const done = S.shopping.filter((x) => x.done).length;
+  const byIng = S.shopView === 'zutat';
+  const openLines = byIng ? shopLines(S.shopping.filter((x) => !x.done)) : [];
+  const doneLines = byIng ? shopLines(S.shopping.filter((x) => x.done)) : [];
+  const lineHtml = (l, isDone) => `<li class="${isDone ? 'have' : ''}" data-act="toggleline" data-ids="${esc(l.ids.join(' '))}"><span class="check">${isDone ? '✓' : ''}</span><span>${esc(shopText(l.g))}${l.from.length ? `<small class="from">${esc(l.from.join(', '))}</small>` : ''}</span></li>`;
+  const seg = (v, label) => `<button class="seg${S.shopView === v ? ' on' : ''}" data-act="shopview" data-v="${v}">${label}</button>`;
   app.innerHTML = `
     <header class="top"><div class="brand"><span class="fox">🛒</span><h1>Einkaufsliste</h1></div></header>
     <form class="addrow" id="addform"><input id="additem" placeholder="Etwas dazuschreiben, z. B. Milch" autocomplete="off"><button class="btn primary" type="submit">➕</button></form>
-    ${S.shopping.length ? keys.map((k) => `
+    ${S.shopping.length ? `<div class="segs">${seg('rezept', '📖 Nach Rezept')}${seg('zutat', '🥕 Nach Zutat')}</div>` : ''}
+    ${S.shopping.length && byIng ? `
+      <section class="box">
+        <ul class="ings">${openLines.map((l) => lineHtml(l, false)).join('')}${doneLines.map((l) => lineHtml(l, true)).join('')}</ul>
+      </section>` : S.shopping.length ? keys.map((k) => `
       <section class="box">
         <h2>${k ? esc(k) : 'Sonstiges'}</h2>
         <ul class="ings">${groups[k].map((it) => `<li class="${it.done ? 'have' : ''}" data-act="toggle" data-id="${esc(it.id)}"><span class="check">${it.done ? '✓' : ''}</span><span>${esc(it.t)}</span></li>`).join('')}</ul>
@@ -368,7 +438,9 @@ function viewShop() {
     render();
     document.getElementById('additem').focus();
   });
-  const text = () => keys.map((k) => `${k || 'Sonstiges'}:\n` + groups[k].filter((x) => !x.done).map((x) => `– ${x.t}`).join('\n')).join('\n\n');
+  const text = () => (byIng
+    ? openLines.map((l) => `– ${shopText(l.g)}`).join('\n')
+    : keys.filter((k) => groups[k].some((x) => !x.done)).map((k) => `${k || 'Sonstiges'}:\n` + groups[k].filter((x) => !x.done).map((x) => `– ${x.t}`).join('\n')).join('\n\n'));
   return {
     acts: {
       toggle: (b) => {
@@ -376,6 +448,13 @@ function viewShop() {
         if (it) it.done = !it.done;
         save(); shopCount(); render();
       },
+      toggleline: (b) => {
+        const ids = b.dataset.ids.split(' ');
+        const to = !b.classList.contains('have');
+        S.shopping.forEach((x) => { if (ids.includes(x.id)) x.done = to; });
+        save(); shopCount(); render();
+      },
+      shopview: (b) => { S.shopView = b.dataset.v; save(); render(); },
       cleardone: () => {
         if (!confirm(`${done} abgehakte ${done === 1 ? 'Sache' : 'Sachen'} von der Liste nehmen?`)) return;
         S.shopping = S.shopping.filter((x) => !x.done); save(); shopCount(); render();
@@ -425,6 +504,11 @@ function download(file) {
 function viewMore() {
   const trash = OWN.filter((r) => r.deleted).sort((a, b) => b.deleted - a.deleted);
   const ownN = OWN.filter((r) => !r.deleted).length;
+  const diary = Object.keys(S.cooked)
+    .map((id) => ({ r: RECIPES.concat(OWN).find((x) => x.id === id), id }))
+    .filter((x) => x.r)
+    .flatMap(({ r, id }) => S.cooked[id].map((at) => ({ r, id, at })))
+    .sort((a, b) => b.at - a.at);
   const opt = (act, val, cur, label) => `<button class="seg${val === cur ? ' on' : ''}" data-act="${act}" data-v="${val}">${label}</button>`;
   app.innerHTML = `
     <header class="top"><div class="brand"><span class="fox">⚙️</span><h1>Mehr</h1></div></header>
@@ -437,8 +521,15 @@ function viewMore() {
       <p class="hint">Bei Umluft zeigt die App 20 °C weniger an. Die andere Temperatur steht immer klein darunter.</p>
     </section>
     <section class="box">
+      <h2>📔 Zuletzt gekocht</h2>
+      ${diary.length ? `<p>Ihr habt schon <b>${diary.length}×</b> mit Kochfuchs gekocht!</p>
+      <ul class="trash diary">${diary.slice(0, 15).map((d) => `<li><a href="#/rezept/${esc(d.id)}">${esc(d.r.emoji)} ${esc(d.r.title)}</a>
+        <span class="row">${fmtDate(d.at)}<button class="iconbtn" data-act="undiary" data-id="${esc(d.id)}" data-at="${d.at}" aria-label="Eintrag entfernen">✕</button></span></li>`).join('')}</ul>`
+      : '<p>Noch nichts eingetragen. Am Ende eines Rezepts tippt ihr auf „✓ Das haben wir gekocht!“, dann steht es hier.</p>'}
+    </section>
+    <section class="box">
       <h2>💾 Sicherung</h2>
-      <p>Eure eigenen Rezepte (${ownN}), Fotos, Lieblinge und die Einkaufsliste liegen nur auf diesem Gerät. Speichert ab und zu eine Sicherungsdatei, am besten in iCloud Drive.</p>
+      <p>Eure eigenen Rezepte (${ownN}), Fotos, Lieblinge, das Kochtagebuch und die Einkaufsliste liegen nur auf diesem Gerät. Speichert ab und zu eine Sicherungsdatei, am besten in iCloud Drive.</p>
       <p><b>Zuletzt gesichert:</b> ${S.lastBackup ? fmtDate(S.lastBackup) : 'noch nie'}</p>
       <div class="row">
         <button class="btn primary" data-act="backup">💾 Sicherung erstellen</button>
@@ -489,6 +580,14 @@ function viewMore() {
       oven: (b) => { S.ovenMode = b.dataset.v; save(); render(); },
       backup: () => exportBackup(),
       restore: () => fileInp.click(),
+      undiary: (b) => {
+        const id = b.dataset.id, at = Number(b.dataset.at);
+        if (!confirm(`Eintrag vom ${fmtDate(at)} aus dem Kochtagebuch entfernen?`)) return;
+        S.cooked[id] = cookedList(id).filter((x) => x !== at);
+        if (!S.cooked[id].length) delete S.cooked[id];
+        save();
+        render();
+      },
       undel: async (b) => { await restoreOwn(b.dataset.id); toast('↩ Rezept ist wieder da'); render(); },
       purge: async (b) => {
         const r = OWN.find((x) => x.id === b.dataset.id);
@@ -572,12 +671,14 @@ document.addEventListener('keydown', (e) => {
   if (current.keys && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) current.keys(e);
 });
 window.addEventListener('hashchange', render);
-// Ton fürs Klingeln beim ersten Fingertipp freischalten
-document.addEventListener('pointerdown', unlockAudio, { once: true });
+// Ton fürs Klingeln bei jedem Fingertipp und beim Zurückkehren freischalten (das iPad schaltet ihn beim Sperren ab)
+document.addEventListener('pointerdown', unlockAudio);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) unlockAudio(); });
 
 async function start() {
   await loadOwn();
   askPersist();
+  initSpeak(updateSpeak);
   initTimers(() => { wake(); if (location.hash.startsWith('#/kochen/')) render(); });
   render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

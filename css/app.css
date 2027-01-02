@@ -161,7 +161,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .timertag { background: var(--tip-bg); }
 .actions { margin: 8px 0 20px; }
 
+.gorow { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0; }
+.gorow .go { flex: 2 1 300px; width: auto; margin: 0; }
+.gorow .btn.big { flex: 1 1 160px; min-height: 70px; }
+.cookedmark { color: var(--good); font-weight: 700; font-size: 0.9rem; margin-top: 4px; }
+.cookedok { color: var(--good); font-weight: 700; font-size: 1.2rem; }
+
 /* Kochmodus */
+.stephd { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.stephd .stepkind { margin: 0; }
+.speakbtn[hidden] { display: none; }
+.cookbody > .servings { background: var(--card); max-width: 420px; }
+.done .row + .row, .done .cookedok + .row { margin-top: 14px; }
 body.cooking { padding-bottom: 0; }
 body.cooking .tabs { display: none; }
 body.cooking #app { padding: 0; max-width: none; }
@@ -225,6 +236,8 @@ body.cooking #app { padding: 0; max-width: none; }
 /* Einkaufsliste */
 .addrow { display: flex; gap: 10px; margin-bottom: 16px; }
 .addrow input { flex: 1; min-height: 56px; padding: 10px 18px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); }
+
+.from { display: block; color: var(--muted); font-size: 0.82rem; }
 
 /* Mehr */
 .segs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }

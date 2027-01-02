@@ -77,7 +77,8 @@ export function numText(x) {
 const UNIT_PLURAL = { Dose: 'Dosen', Tasse: 'Tassen', Scheibe: 'Scheiben', Prise: 'Prisen', Zehe: 'Zehen', Glas: 'Gläser' };
 
 // Menge für einen Faktor runden. Gibt [Zahl als Text, Einheit] zurück.
-export function scaleAmount(a, u, f) {
+// fine: auch ganze Stücke auf Viertel genau (wenn das Gewicht dabeisteht, z. B. „¼ Kürbis (etwa 250 g)“)
+export function scaleAmount(a, u, f, fine = false) {
   if (a == null) return ['', u];
   if (f === 1 || u === 'Prise') return [numText(a), u];
   let x = a * f;
@@ -91,20 +92,118 @@ export function scaleAmount(a, u, f) {
     return [comma(x), u];
   }
   if (u === 'kg' || u === 'l') return [comma(Math.round(x * 10) / 10), u];
-  // Stück, EL, TL, Päckchen …: auf halbe runden, ab 5 auf ganze
-  x = x >= 5 ? Math.round(x) : Math.max(0.5, Math.round(x * 2) / 2);
+  // Stück, EL, TL, Dose …: auf halbe runden, ab 5 auf ganze. Kleine Löffel- und Dosenmengen auf Viertel.
+  if (x >= 5) x = Math.round(x);
+  else if (fine || (u && x < 1)) x = Math.max(0.25, Math.round(x * 4) / 4);
+  else x = Math.max(0.5, Math.round(x * 2) / 2);
   return [numText(x), u];
+}
+
+// Angebrochene Päckchen kann niemand abmessen – dafür gibt es gestrichene Teelöffel (1 Päckchen = … TL).
+const PACK_TL = { Backpulver: 4, Vanillezucker: 2 };
+function packText(a, n, inStep) {
+  const per = PACK_TL[n.split(' ')[0]];
+  if (!per) return '';
+  let tl = a * per;
+  tl = tl < 1 ? Math.max(0.25, Math.round(tl * 4) / 4) : Math.round(tl * 2) / 2;
+  const packs = Math.floor(tl / per);
+  const rest = tl - packs * per;
+  return [packs ? `${packs} Pck.` : '', rest ? `${numText(rest)} ${rest > 1 ? 'gestrichene' : inStep ? 'gestrichenen' : 'gestrichener'} TL` : ''].filter(Boolean).join(' und ') + ' ' + n;
+}
+
+// Gewicht in der Klammer, z. B. „400 g“ oder „etwa 1 kg“
+const WEIGHT = /^((?:etwa|ca\.)\s+)?(\d+(?:[.,]\d+)?)\s*(g|kg|ml|l)$/;
+
+// Klammer passend zur Menge: „½ Dose Tomaten (200 g)“. Ist unklar, worauf sie sich bezieht, fällt sie weg.
+function scaleNote(note, a, f) {
+  const m = note.match(WEIGHT);
+  if (f === 1 || !m) return note;
+  if (a != null && a !== 1) return '';
+  const [amt, u] = scaleAmount(Number(m[2].replace(',', '.')), m[3], f);
+  return `${a != null && f > 1 ? 'zusammen ' : ''}${m[1] || ''}${amt} ${u}`;
+}
+
+// „Tomaten (400 g)“ → ['Tomaten', '400 g'] (eigene Rezepte haben die Klammer im Namen)
+function splitNote(n) {
+  const m = n.match(/^(.*\S)\s*\(([^()]*)\)$/);
+  return m ? [m[1], m[2].trim()] : [n, ''];
 }
 
 // Zutat als Text, z. B. „2 Eier“, „1½ EL Öl“, „Salz und Pfeffer“.
 // g: { a: Menge|null, u: Einheit, n: Name, p?: Mehrzahl, x?: Hinweis }
 export function ingText(g, f = 1, withNote = true) {
-  const [amt, u0] = scaleAmount(g.a, g.u || '', f);
+  if (f !== 1 && !g.x) {
+    const [n, x] = splitNote(g.n);
+    if (WEIGHT.test(x)) return ingText({ a: g.a, u: g.u, n, x }, f, true);
+  }
+  if (f !== 1 && g.u === 'Pck.' && g.a != null) {
+    const t = packText(g.a * f, g.n, !withNote);
+    if (t) return t;
+  }
+  const [amt, u0] = scaleAmount(g.a, g.u || '', f, !!g.x && WEIGHT.test(g.x));
   const many = g.a != null && g.a * f > 1;
   const u = many && UNIT_PLURAL[u0] ? UNIT_PLURAL[u0] : u0;
   const name = many && g.p ? g.p : g.n;
   const main = [amt, u, name].filter(Boolean).join(' ');
-  return withNote && g.x ? `${main} (${g.x})` : main;
+  const note = withNote && g.x ? scaleNote(g.x, g.a, f) : '';
+  return note ? `${main} (${note})` : main;
+}
+
+// ---------- Einkaufen ----------
+
+// Davon kauft man nur ganze Stück: aus ½ Dose wird 1 Dose.
+const WHOLE = ['', 'Pck.', 'Dose', 'Bund', 'Glas', 'Becher'];
+
+// Zutat fürs Einkaufen: genaue Menge (noch nicht gerundet), Hinweis getrennt vom Namen
+export function shopIng(g, f = 1) {
+  const [n, x] = g.x ? [g.n, g.x] : splitNote(g.n);
+  const out = { a: g.a == null ? null : g.u === 'Prise' ? g.a : g.a * f, u: g.u || '', n };
+  if (g.p) out.p = g.p;
+  if (x) out.x = x;
+  return out;
+}
+
+export function shopText(s) {
+  let amt = '', u = s.u, many = false, note = s.x || '';
+  if (s.a != null) {
+    let a = s.a;
+    if (WHOLE.includes(u)) {
+      a = Math.ceil(a - 1e-6);
+      if (a > 1 && WEIGHT.test(note)) note = 'je ' + note;
+      amt = String(a);
+    } else if (u === 'g' || u === 'ml' || u === 'kg' || u === 'l') {
+      const big = u === 'g' || u === 'kg' ? 'kg' : 'l';
+      const small = big === 'kg' ? 'g' : 'ml';
+      if (u === big) a *= 1000;
+      a = Math.round(a * 100) / 100;
+      if (a >= 1000 && a % 100 === 0) { amt = comma(a / 1000); u = big; }
+      else { amt = String(Number.isInteger(a) ? a : Math.ceil(a)); u = small; }
+    } else {
+      amt = Number.isInteger(a * 4) ? numText(a) : scaleAmount(a, u, 1 + 1e-9)[0];
+    }
+    many = a > 1;
+  }
+  const main = [amt, many && UNIT_PLURAL[u] ? UNIT_PLURAL[u] : u, many && s.p ? s.p : s.n].filter(Boolean).join(' ');
+  return note ? `${main} (${note})` : main;
+}
+
+// Gleiche Zutaten zusammenzählen. entries: [{ g, id, from }], canon(name) → { n, p } oder null.
+// Ergebnis nach Name sortiert: [{ g, ids, from: [Rezepte] }]
+export function mergeShop(entries, canon) {
+  const map = new Map();
+  for (const e of entries) {
+    const g = Object.assign({}, e.g, canon(e.g.n) || {});
+    if (g.a != null && g.u === 'kg') { g.a *= 1000; g.u = 'g'; }
+    if (g.a != null && g.u === 'l') { g.a *= 1000; g.u = 'ml'; }
+    const key = [fold(g.n), g.u, g.a == null ? 'ohne' : 'mit'].join('|');
+    const old = map.get(key);
+    if (!old) { map.set(key, { g, ids: [e.id], from: e.from ? [e.from] : [] }); continue; }
+    if (g.a != null) old.g.a += g.a;
+    if (old.g.x !== g.x) delete old.g.x;
+    old.ids.push(e.id);
+    if (e.from && !old.from.includes(e.from)) old.from.push(e.from);
+  }
+  return [...map.values()].sort((a, b) => a.g.n.localeCompare(b.g.n, 'de') || a.g.u.localeCompare(b.g.u, 'de'));
 }
 
 // ---------- Zutaten-Zeilen einlesen (eigene Rezepte) ----------

@@ -12,7 +12,7 @@ const DAY = 864e5;
 const defaults = () => ({
   schema: SCHEMA,
   favs: [], // Rezept-IDs
-  shopping: [], // { id, t, from, done }
+  shopping: [], // { id, t, from, done, g?: { a, u, n, p?, x? } } – g fehlt bei alten und selbst geschriebenen Einträgen
   have: {}, // Rezept-ID → abgehakte Zutaten (Nummern)
   servings: {}, // Rezept-ID → gewählte Portionen
   herdMax: 9, // höchste Stufe des eigenen Herds
@@ -21,6 +21,9 @@ const defaults = () => ({
   changedAt: 0, // letzte Änderung an eigenen Rezepten
   snoozeUntil: 0, // Sicherungs-Erinnerung „später“
   timers: [], // { id, label, end, total, ref }
+  cooked: {}, // Kochtagebuch: Rezept-ID → [Zeitpunkte]
+  cookAt: {}, // Weiterkochen: Rezept-ID → { n: Schritt, at: Zeitpunkt } (nur auf diesem Gerät, nicht in der Sicherung)
+  shopView: 'rezept', // Einkaufsliste 'rezept' | 'zutat'
 });
 
 export const S = loadSettings();
@@ -34,11 +37,25 @@ function loadSettings() {
 function normalize(x) {
   const s = Object.assign(defaults(), x && typeof x === 'object' ? x : {});
   for (const k of ['favs', 'shopping', 'timers']) if (!Array.isArray(s[k])) s[k] = [];
-  for (const k of ['have', 'servings']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
+  for (const k of ['have', 'servings', 'cooked', 'cookAt']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
   if (![3, 6, 9, 12].includes(s.herdMax)) s.herdMax = 9;
   if (!['umluft', 'ou'].includes(s.ovenMode)) s.ovenMode = 'umluft';
+  if (!['rezept', 'zutat'].includes(s.shopView)) s.shopView = 'rezept';
+  s.cooked = cleanCooked(s.cooked);
   s.schema = SCHEMA;
   return s;
+}
+
+// Kochtagebuch prüfen: nur echte Zeitpunkte, ohne Doppelte, der älteste zuerst
+function cleanCooked(c) {
+  const out = {};
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return out;
+  for (const id of Object.keys(c)) {
+    if (!Array.isArray(c[id])) continue;
+    const list = [...new Set(c[id].filter((x) => typeof x === 'number' && isFinite(x) && x > 0))].sort((a, b) => a - b);
+    if (list.length) out[id] = list;
+  }
+  return out;
 }
 
 export function save() {
@@ -164,7 +181,7 @@ export function backupData(version) {
     version,
     exported: new Date().toISOString(),
     recipes: OWN,
-    settings: { favs: S.favs, shopping: S.shopping, herdMax: S.herdMax, ovenMode: S.ovenMode },
+    settings: { favs: S.favs, shopping: S.shopping, herdMax: S.herdMax, ovenMode: S.ovenMode, cooked: S.cooked },
   };
 }
 
@@ -199,10 +216,18 @@ export async function importBackup(obj) {
   if (Array.isArray(st.shopping)) {
     for (const it of st.shopping) {
       if (it && it.t && !S.shopping.some((x) => x.t === it.t && x.from === (it.from || ''))) {
-        S.shopping.push({ id: str(it.id, 40) || uid(), t: str(it.t, 200), from: str(it.from, 120), done: !!it.done });
+        const neu = { id: str(it.id, 40) || uid(), t: str(it.t, 200), from: str(it.from, 120), done: !!it.done };
+        if (it.g && typeof it.g === 'object' && it.g.n) {
+          neu.g = { a: num(it.g.a, null), u: str(it.g.u, 20), n: str(it.g.n, 160) };
+          if (it.g.p) neu.g.p = str(it.g.p, 160);
+          if (it.g.x) neu.g.x = str(it.g.x, 160);
+        }
+        S.shopping.push(neu);
       }
     }
   }
+  const cooked = cleanCooked(st.cooked);
+  for (const id of Object.keys(cooked)) S.cooked[id] = cleanCooked({ x: (S.cooked[id] || []).concat(cooked[id]) }).x;
   if ([3, 6, 9, 12].includes(st.herdMax)) S.herdMax = st.herdMax;
   if (['umluft', 'ou'].includes(st.ovenMode)) S.ovenMode = st.ovenMode;
   save();
