@@ -203,6 +203,49 @@ body.cooking #app { padding: 0; max-width: none; }
 .done { text-align: center; padding-top: 30px; }
 .party { font-size: 6rem; }
 
+/* Zusammen kochen */
+.kidchips { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.kidchip { display: inline-flex; align-items: center; gap: 8px; min-height: 54px; padding: 6px 18px 6px 12px; border-radius: 999px; border: 3px solid var(--line); background: var(--card); font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.kidchip span { font-size: 1.6rem; line-height: 1; }
+.kidchip.on { border-color: var(--good); background: #e8f7ec; }
+.kidchip.on::after { content: '✓'; color: var(--good); font-weight: 800; }
+.teambox h3 { margin: 0; }
+.teamplan { list-style: none; margin: 10px 0; padding: 0; }
+.teamplan li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 8px 2px; border-top: 1px solid var(--line); }
+.whobox { margin-bottom: 18px; }
+.who { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 10px 18px; border: 0; border-radius: var(--radius); background: var(--cat); color: #fff; cursor: pointer; box-shadow: var(--shadow); touch-action: manipulation; }
+.cat-fruehstueck .who { background: #a66f00; }
+.cat-gesund .who { background: #2b7f3a; }
+.whoface { font-size: 2.6rem; line-height: 1.1; }
+.whotext { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.whotext b { display: block; font-family: var(--round); font-size: 1.5rem; line-height: 1.2; }
+.whotext small { font-size: 1.05rem; }
+.whoswap { flex: none; font-weight: 700; font-size: 0.95rem; background: rgba(0, 0, 0, 0.2); border-radius: 999px; padding: 8px 14px; }
+.whonext { color: var(--muted); font-weight: 600; margin: 8px 4px 0; }
+.done .kidchips { justify-content: center; margin-bottom: 18px; }
+.kidrow { display: flex; align-items: center; gap: 12px; }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.levelbtn { text-align: left; padding: 12px 14px; border: 3px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; }
+.levelbtn b, .levelbtn small { display: block; }
+.levelbtn.on { border-color: var(--good); background: #e8f7ec; }
+.diarywho { flex: 1 1 100%; }
+
+/* Abzeichen */
+.badges, .newbadges ul { list-style: none; margin: 0; padding: 0; }
+.badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+.badges li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 12px 8px; border-radius: 14px; background: var(--bg); color: var(--muted); }
+.badges li.on { background: #fff3c4; color: var(--ink); }
+.medal { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; border-radius: 50%; font-size: 2.4rem; background: #eee6da; }
+.badges li.on .medal, .newbadges .medal { background: #ffd34d; box-shadow: inset 0 0 0 5px #f3b62b; }
+.badgecard h2 small { color: var(--muted); font-weight: 600; font-size: 0.95rem; }
+.badgecard .sub { margin: 0; }
+.newbadges { background: #fff3c4; border: 3px solid var(--adult-line); border-radius: var(--radius); padding: 14px; margin: 0 auto 16px; max-width: 560px; animation: pop 0.5s ease-out; }
+.newbadges h3 { margin: 0 0 10px; font-size: 1.5rem; }
+.newbadges ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+.newbadges li { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+@keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .newbadges { animation: none; } }
+
 /* Timer-Leiste oben */
 #timers { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; background: #2c2a33; }
 .tchip { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 999px; padding: 4px 4px 4px 14px; font-weight: 700; }
@@ -284,7 +327,15 @@ body.cooking #app { padding: 0; max-width: none; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
   .pic span { font-size: 3.2rem; }
   .steptext { font-size: 1.5rem; }
-  .grid3 { grid-template-columns: 1fr; }
+  .grid3, .levels { grid-template-columns: 1fr; }
+  .badges { grid-template-columns: 1fr 1fr; }
+  .who { padding: 8px 12px; gap: 10px; }
+  .whotext b { font-size: 1.2rem; }
+  .whotext small { font-size: 0.95rem; }
+  .whoswap { padding: 6px 10px; }
+  .whoswap span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .top .brand { flex: 1 1 100%; }
+  .pill { padding: 9px 13px; font-size: 0.95rem; }
   h1 { font-size: 1.6rem; }
   .cookbody { padding: 16px 16px 24px; }
   .devbox { gap: 12px; padding: 10px 14px; }

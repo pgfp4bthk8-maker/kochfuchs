@@ -9,6 +9,11 @@ export const SCHEMA = 1;
 const KEY = 'kochfuchs';
 const DAY = 864e5;
 
+const str = (v, max = 2000) => (v == null ? '' : String(v)).slice(0, max);
+const num = (v, d) => { const n = Number(v); return v !== '' && v != null && isFinite(n) ? n : d; };
+const clamp = (v, lo, hi, d) => Math.min(hi, Math.max(lo, Math.round(num(v, d))));
+const arr = (v) => (Array.isArray(v) ? v : []);
+
 const defaults = () => ({
   schema: SCHEMA,
   favs: [], // Rezept-IDs
@@ -24,6 +29,10 @@ const defaults = () => ({
   cooked: {}, // Kochtagebuch: Rezept-ID → [Zeitpunkte]
   cookAt: {}, // Weiterkochen: Rezept-ID → { n: Schritt, at: Zeitpunkt } (nur auf diesem Gerät, nicht in der Sicherung)
   shopView: 'rezept', // Einkaufsliste 'rezept' | 'zutat'
+  kids: [], // Zusammen kochen: { id, name, emoji, level: 1|2|3, updated, deleted: 0|Zeitpunkt }
+  cookedBy: {}, // Kochtagebuch, wer dabei war: Rezept-ID → { Zeitpunkt: [Kind-IDs] }
+  team: {}, // laufende Verteilung: Rezept-ID → { at, kids: [IDs], who: [Kind-ID oder 'A' je Schritt] } (nicht in der Sicherung)
+  lastKids: [], // zuletzt ausgewählte Kinder (nicht in der Sicherung)
 });
 
 export const S = loadSettings();
@@ -36,12 +45,18 @@ function loadSettings() {
 
 function normalize(x) {
   const s = Object.assign(defaults(), x && typeof x === 'object' ? x : {});
-  for (const k of ['favs', 'shopping', 'timers']) if (!Array.isArray(s[k])) s[k] = [];
-  for (const k of ['have', 'servings', 'cooked', 'cookAt']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
+  for (const k of ['favs', 'shopping', 'timers', 'kids', 'lastKids']) if (!Array.isArray(s[k])) s[k] = [];
+  for (const k of ['have', 'servings', 'cooked', 'cookAt', 'cookedBy', 'team']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
   if (![3, 6, 9, 12].includes(s.herdMax)) s.herdMax = 9;
   if (!['umluft', 'ou'].includes(s.ovenMode)) s.ovenMode = 'umluft';
   if (!['rezept', 'zutat'].includes(s.shopView)) s.shopView = 'rezept';
   s.cooked = cleanCooked(s.cooked);
+  s.cookedBy = cleanBy(s.cookedBy, s.cooked);
+  s.kids = cleanKids(s.kids);
+  for (const id of Object.keys(s.team)) {
+    const t = s.team[id];
+    if (!t || !Array.isArray(t.kids) || !Array.isArray(t.who) || !(Date.now() - t.at < DAY)) delete s.team[id];
+  }
   s.schema = SCHEMA;
   return s;
 }
@@ -56,6 +71,32 @@ function cleanCooked(c) {
     if (list.length) out[id] = list;
   }
   return out;
+}
+
+// Wer war dabei: nur zu Einträgen, die es im Kochtagebuch gibt
+function cleanBy(by, cooked) {
+  const out = {};
+  if (!by || typeof by !== 'object' || Array.isArray(by)) return out;
+  for (const id of Object.keys(by)) {
+    for (const at of Object.keys(by[id] || {})) {
+      const list = Array.isArray(by[id][at]) ? [...new Set(by[id][at].filter((x) => typeof x === 'string' && x))] : [];
+      if (list.length && (cooked[id] || []).includes(Number(at))) (out[id] || (out[id] = {}))[at] = list;
+    }
+  }
+  return out;
+}
+
+function cleanKids(list) {
+  return arr(list).filter((k) => k && typeof k === 'object' && k.id && str(k.name).trim()).map((k) => ({
+    id: str(k.id, 40), name: str(k.name, 30).trim(), emoji: str(k.emoji, 16) || '🐻',
+    level: clamp(k.level, 1, 3, 1), updated: num(k.updated, 0), deleted: num(k.deleted, 0) || 0,
+  }));
+}
+
+// Speichern und an die Sicherung erinnern (für alles, was nach einem Datenverlust weh täte)
+export function touch() {
+  S.changedAt = Date.now();
+  save();
 }
 
 export function save() {
@@ -134,10 +175,6 @@ export async function purgeOwn(id) {
   save();
 }
 
-const str = (v, max = 2000) => (v == null ? '' : String(v)).slice(0, max);
-const num = (v, d) => { const n = Number(v); return v !== '' && v != null && isFinite(n) ? n : d; };
-const clamp = (v, lo, hi, d) => Math.min(hi, Math.max(lo, Math.round(num(v, d))));
-const arr = (v) => (Array.isArray(v) ? v : []);
 
 // Bringt ein eigenes Rezept (auch aus alten Sicherungen) in eine sichere Form.
 export function cleanRecipe(r) {
@@ -181,7 +218,7 @@ export function backupData(version) {
     version,
     exported: new Date().toISOString(),
     recipes: OWN,
-    settings: { favs: S.favs, shopping: S.shopping, herdMax: S.herdMax, ovenMode: S.ovenMode, cooked: S.cooked },
+    settings: { favs: S.favs, shopping: S.shopping, herdMax: S.herdMax, ovenMode: S.ovenMode, cooked: S.cooked, kids: S.kids, cookedBy: S.cookedBy },
   };
 }
 
@@ -228,6 +265,15 @@ export async function importBackup(obj) {
   }
   const cooked = cleanCooked(st.cooked);
   for (const id of Object.keys(cooked)) S.cooked[id] = cleanCooked({ x: (S.cooked[id] || []).concat(cooked[id]) }).x;
+  for (const k of cleanKids(st.kids)) {
+    const old = S.kids.find((x) => x.id === k.id);
+    if (!old) S.kids.push(k); else if (k.updated > old.updated) Object.assign(old, k);
+  }
+  const by = cleanBy(st.cookedBy, S.cooked);
+  for (const id of Object.keys(by)) {
+    const mine = S.cookedBy[id] || (S.cookedBy[id] = {});
+    for (const at of Object.keys(by[id])) mine[at] = [...new Set((mine[at] || []).concat(by[id][at]))];
+  }
   if ([3, 6, 9, 12].includes(st.herdMax)) S.herdMax = st.herdMax;
   if (['umluft', 'ou'].includes(st.ovenMode)) S.ovenMode = st.ovenMode;
   save();

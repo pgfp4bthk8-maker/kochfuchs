@@ -1,10 +1,10 @@
 // Service Worker: hält die App auf dem Gerät vor, damit sie auch ohne Internet startet.
 // Eigene Rezepte speichert die App selbst (IndexedDB) – hier geht es nur um die App-Dateien.
 // Bei jeder neuen Version CACHE hochzählen – dann lädt das iPad die neuen Dateien still im Hintergrund.
-const CACHE = 'kochfuchs-v1.1.0';
+const CACHE = 'kochfuchs-v1.2.0';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/kitchen.js', './js/recipes.js', './js/store.js', './js/timer.js', './js/speak.js', './js/edit.js',
+  './js/app.js', './js/kitchen.js', './js/recipes.js', './js/store.js', './js/timer.js', './js/speak.js', './js/team.js', './js/edit.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 

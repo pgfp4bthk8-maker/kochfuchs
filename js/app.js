@@ -6,8 +6,9 @@ import { S, save, OWN, loadOwn, dbOk, trashOwn, restoreOwn, purgeOwn, backupData
 import { initTimers, startTimer, timerFor, clock, unlockAudio } from './timer.js';
 import { initSpeak, canSpeak, isSpeaking, speak, stopSpeak } from './speak.js';
 import { viewEdit } from './edit.js';
+import { kids, kidChips, faces, pickHtml, teamOf, setTeam, suggestTeam, whoHtml, whoSpeech, swapTo, whoCooked, setWhoCooked, toggle, newBadges, newBadgesHtml, viewBadges, viewKids } from './team.js';
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 
 const app = document.getElementById('app');
 const ui = { cat: 'alle', q: '', homeScroll: 0 };
@@ -140,11 +141,12 @@ function viewHome() {
   app.innerHTML = `
     <header class="top">
       <div class="brand"><span class="fox">🦊</span><h1>Kochfuchs</h1></div>
+      <a class="pill" href="#/abzeichen">🏅 Abzeichen</a>
       <a class="pill" href="#/regeln">🧼 Küchen-Regeln</a>
     </header>
     ${!dbOk ? '<div class="banner warn">⚠️ Dieser Browser kann keine eigenen Rezepte speichern (privates Surfen?). Die fertigen Rezepte funktionieren trotzdem.</div>' : ''}
     ${backupDue() ? `<div class="banner">
-      <div>💾 <b>Eure eigenen Rezepte sind noch nicht gesichert.</b> Eine Sicherungsdatei in iCloud Drive schützt sie, falls der Browser seine Daten löscht.</div>
+      <div>💾 <b>Eure neuesten Einträge sind noch nicht gesichert.</b> Eine Sicherungsdatei in iCloud Drive schützt eigene Rezepte, Kochtagebuch und Abzeichen, falls der Browser seine Daten löscht.</div>
       <div class="row"><button class="btn primary" data-act="backup">💾 Jetzt sichern</button><button class="btn" data-act="snooze">Später</button></div>
     </div>` : ''}
     <div class="search"><input id="q" type="search" placeholder="🔍 Rezept oder Zutat suchen …" value="${esc(ui.q)}" autocomplete="off"></div>
@@ -267,13 +269,20 @@ function viewCook(id, nStr) {
   else if (n > 0 && (!S.cookAt[r.id] || S.cookAt[r.id].n !== n)) { S.cookAt[r.id] = { n, at: Date.now() }; save(); }
   const go = (k) => { if (k >= 0 && k <= last) location.replace(`#/kochen/${r.id}/${k}`); };
   let body = '';
+  const ref0 = `${r.id}/${n}`;
+  if (ui.swap && ui.swap !== ref0) ui.swap = '';
+  // Wer war dabei? Vorschlag: das Team von heute
+  const lastAt = cookedNow(r.id) ? cookedList(r.id)[cookedList(r.id).length - 1] : 0;
+  if (!ui.who || ui.who.id !== r.id || n < last) ui.who = { id: r.id, set: (teamOf(r) || { kids: [] }).kids.slice() };
   if (n === 0) {
+    suggestTeam(r);
     // Bereitlegen
     const ready = ui.ready && ui.ready.id === r.id ? ui.ready.set : [];
     body = `
       <div class="stepkind">Bevor es losgeht</div>
       <h2 class="steptext">Hände waschen 🧼, Schürze an und alles bereitlegen.</h2>
       ${servingsHtml(r)}
+      ${pickHtml(r)}
       <ul class="ings big">${r.ings.map((g, i) => `<li class="${ready.includes(i) ? 'have' : ''}" data-act="ready" data-i="${i}"><span class="check">${ready.includes(i) ? '✓' : ''}</span><span>${esc(ingText(g, f))}</span></li>`).join('')}</ul>
       ${r.tools.length ? `<h3>Das brauchst du noch</h3><ul class="tools">${r.tools.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}`;
   } else if (n === last) {
@@ -282,11 +291,13 @@ function viewCook(id, nStr) {
         <div class="party">🎉</div>
         <h2 class="steptext">Geschafft! Guten Appetit!</h2>
         <p class="sub">Und danach: gemeinsam aufräumen 🧽 – dann macht das nächste Mal Kochen wieder Spaß.</p>
-        ${cookedNow(r.id)
-          ? `<p class="cookedok">✓ Eingetragen: ${cookedList(r.id).length}× gekocht <button class="link" data-act="uncooked">Rückgängig</button></p>`
+        ${kids().length ? `<h3>Wer hat mitgekocht?</h3>${kidChips(lastAt ? whoCooked(r.id, lastAt) : ui.who.set, 'whowas')}` : ''}
+        ${lastAt
+          ? `${newBadgesHtml(newBadges(r.id, lastAt))}<p class="cookedok">✓ Eingetragen: ${cookedList(r.id).length}× gekocht <button class="link" data-act="uncooked">Rückgängig</button></p>`
           : '<div class="row center"><button class="btn primary big" data-act="cooked">✓ Das haben wir gekocht!</button></div>'}
         <div class="row center">
           <a class="btn big" href="#/rezept/${esc(r.id)}">Zurück zum Rezept</a>
+          ${lastAt ? '<a class="btn big" href="#/abzeichen">🏅 Abzeichen ansehen</a>' : ''}
           ${!isFav(r.id) ? '<button class="btn big" data-act="fav">⭐ Als Liebling merken</button>' : ''}
         </div>
       </div>`;
@@ -302,6 +313,7 @@ function viewCook(id, nStr) {
     body = `
       <div class="stephd"><div class="stepkind">Schritt ${n} von ${r.steps.length}</div>
         <button class="btn speakbtn" data-act="speak" id="speakbtn" ${canSpeak() ? '' : 'hidden'}>${speakLabel()}</button></div>
+      ${whoHtml(r, n, ui.swap === ref)}
       ${s.adult ? `<div class="adult">👋 <div><b>Mit Erwachsenen</b>${typeof s.adult === 'string' ? `<br>${esc(s.adult)}` : ''}</div></div>` : ''}
       ${dev}
       <p class="steptext">${stepHtml(s.t, r, f)}</p>
@@ -348,15 +360,39 @@ function viewCook(id, nStr) {
         if (isSpeaking()) { stopSpeak(); return; }
         const s = r.steps[n - 1];
         const d = s.dev ? deviceInfo(s.dev, S) : null;
+        const who = whoSpeech(r, n);
         speak([
-          s.adult ? 'Mit Erwachsenen.' + (typeof s.adult === 'string' ? ' ' + s.adult : '') : '',
+          who,
+          s.adult ? (who ? '' : 'Mit Erwachsenen.') + (typeof s.adult === 'string' ? ' ' + s.adult : '') : '',
           d ? [d.name, d.main].concat(d.subs.filter((x) => !x.startsWith('oder '))).filter(Boolean).join(', ') + '.' : '',
           stepPlain(s.t, r, f),
         ].filter(Boolean).join(' '));
         updateSpeak();
       },
-      cooked: () => { S.cooked[r.id] = cookedList(r.id).concat(Date.now()); save(); render(); },
+      kids: openKids,
+      pick: (b) => {
+        const t = teamOf(r);
+        const ids = toggle(t ? t.kids : [], b.dataset.kid);
+        S.lastKids = ids;
+        setTeam(r, ids);
+        render();
+      },
+      swap: () => { ui.swap = ui.swap ? '' : ref0; render(); },
+      swapto: (b) => { swapTo(r, n, b.dataset.kid); ui.swap = ''; render(); },
+      whowas: (b) => {
+        if (lastAt) setWhoCooked(r.id, lastAt, toggle(whoCooked(r.id, lastAt), b.dataset.kid));
+        else ui.who.set = toggle(ui.who.set, b.dataset.kid);
+        render();
+      },
+      cooked: () => {
+        const at = Date.now();
+        S.cooked[r.id] = cookedList(r.id).concat(at);
+        setWhoCooked(r.id, at, ui.who.set.slice());
+        render();
+      },
       uncooked: () => {
+        ui.who.set = whoCooked(r.id, lastAt);
+        setWhoCooked(r.id, lastAt, []);
         S.cooked[r.id] = cookedList(r.id).slice(0, -1);
         if (!S.cooked[r.id].length) delete S.cooked[r.id];
         save();
@@ -384,6 +420,12 @@ function viewCook(id, nStr) {
     },
     leave: (same) => { if (!same) stopSpeak(); clearInterval(live); document.body.classList.remove('cooking'); },
   };
+}
+
+// Kinder anlegen und danach dorthin zurück, wo man herkam
+function openKids() {
+  ui.kidsFrom = location.hash;
+  location.hash = '#/kinder';
 }
 
 const speakLabel = () => (isSpeaking() ? '⏹ Stopp' : '🔊 Vorlesen');
@@ -521,15 +563,22 @@ function viewMore() {
       <p class="hint">Bei Umluft zeigt die App 20 °C weniger an. Die andere Temperatur steht immer klein darunter.</p>
     </section>
     <section class="box">
+      <h2>👫 Zusammen kochen</h2>
+      <p>${kids().length ? `Dabei: ${faces(kids().map((k) => k.id))}` : 'Legt die Kinder an, dann sagt euch der Fuchs bei jedem Schritt, wer dran ist.'}</p>
+      <div class="row"><button class="btn" data-act="kids">${kids().length ? '✏️ Kinder ändern' : '➕ Kinder anlegen'}</button><a class="btn" href="#/abzeichen">🏅 Abzeichen ansehen</a></div>
+    </section>
+    <section class="box">
       <h2>📔 Zuletzt gekocht</h2>
       ${diary.length ? `<p>Ihr habt schon <b>${diary.length}×</b> mit Kochfuchs gekocht!</p>
-      <ul class="trash diary">${diary.slice(0, 15).map((d) => `<li><a href="#/rezept/${esc(d.id)}">${esc(d.r.emoji)} ${esc(d.r.title)}</a>
-        <span class="row">${fmtDate(d.at)}<button class="iconbtn" data-act="undiary" data-id="${esc(d.id)}" data-at="${d.at}" aria-label="Eintrag entfernen">✕</button></span></li>`).join('')}</ul>`
+      <ul class="trash diary">${diary.slice(0, ui.allDiary ? undefined : 15).map((d) => `<li><span><a href="#/rezept/${esc(d.id)}">${esc(d.r.emoji)} ${esc(d.r.title)}</a>${whoCooked(d.id, d.at).length ? `<small>mit ${faces(whoCooked(d.id, d.at))}</small>` : ''}</span>
+        <span class="row">${fmtDate(d.at)}${kids().length ? `<button class="iconbtn" data-act="diarywho" data-key="${esc(d.id)}/${d.at}" aria-label="Wer war dabei?">👫</button>` : ''}<button class="iconbtn" data-act="undiary" data-id="${esc(d.id)}" data-at="${d.at}" aria-label="Eintrag entfernen">✕</button></span>
+        ${ui.diaryWho === `${d.id}/${d.at}` ? `<div class="diarywho"><b>Wer war dabei?</b>${kidChips(whoCooked(d.id, d.at), 'diarykid', ` data-id="${esc(d.id)}" data-at="${d.at}"`)}</div>` : ''}</li>`).join('')}</ul>
+      ${diary.length > 15 && !ui.allDiary ? `<button class="btn" data-act="alldiary">Alle ${diary.length} Einträge zeigen</button>` : ''}`
       : '<p>Noch nichts eingetragen. Am Ende eines Rezepts tippt ihr auf „✓ Das haben wir gekocht!“, dann steht es hier.</p>'}
     </section>
     <section class="box">
       <h2>💾 Sicherung</h2>
-      <p>Eure eigenen Rezepte (${ownN}), Fotos, Lieblinge, das Kochtagebuch und die Einkaufsliste liegen nur auf diesem Gerät. Speichert ab und zu eine Sicherungsdatei, am besten in iCloud Drive.</p>
+      <p>Eure eigenen Rezepte (${ownN}), Fotos, Lieblinge, das Kochtagebuch, die Kinder mit ihren Abzeichen und die Einkaufsliste liegen nur auf diesem Gerät. Speichert ab und zu eine Sicherungsdatei, am besten in iCloud Drive.</p>
       <p><b>Zuletzt gesichert:</b> ${S.lastBackup ? fmtDate(S.lastBackup) : 'noch nie'}</p>
       <div class="row">
         <button class="btn primary" data-act="backup">💾 Sicherung erstellen</button>
@@ -580,9 +629,14 @@ function viewMore() {
       oven: (b) => { S.ovenMode = b.dataset.v; save(); render(); },
       backup: () => exportBackup(),
       restore: () => fileInp.click(),
+      kids: openKids,
+      alldiary: () => { ui.allDiary = true; render(); },
+      diarywho: (b) => { ui.diaryWho = ui.diaryWho === b.dataset.key ? '' : b.dataset.key; render(); },
+      diarykid: (b) => { const { id, at, kid } = b.dataset; setWhoCooked(id, at, toggle(whoCooked(id, at), kid)); render(); },
       undiary: (b) => {
         const id = b.dataset.id, at = Number(b.dataset.at);
         if (!confirm(`Eintrag vom ${fmtDate(at)} aus dem Kochtagebuch entfernen?`)) return;
+        setWhoCooked(id, at, []);
         S.cooked[id] = cookedList(id).filter((x) => x !== at);
         if (!S.cooked[id].length) delete S.cooked[id];
         save();
@@ -641,9 +695,11 @@ const routes = [
   [/^#\/kopie\/([^/]+)$/, (m) => viewEdit(decodeURIComponent(m[1]), true, ctx), 'neu'],
   [/^#\/mehr$/, () => viewMore(), 'mehr'],
   [/^#\/regeln$/, () => viewRules(), 'mehr'],
+  [/^#\/kinder$/, () => viewKids(ctx), 'mehr'],
+  [/^#\/abzeichen$/, () => viewBadges(ctx), 'mehr'],
 ];
 
-const ctx = { app, getRecipe, toast, render: () => render() };
+const ctx = { app, getRecipe, toast, render: () => render(), openKids, kidsBack: () => ui.kidsFrom || '#/mehr' };
 
 let lastHash = null;
 function render() {

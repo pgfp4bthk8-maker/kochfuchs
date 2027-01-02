@@ -9,6 +9,7 @@
 //   t: Text. {0}, {1} … setzen die Zutat Nr. 0, 1 … mit passender Menge ein (fett).
 //   dev?: { type: Gerät (siehe DEVICES), temp?: °C Ober-/Unterhitze, heat?: niedrig|mittel|mittelhoch|hoch, text? }
 //   timer?: Minuten, tl?: Name des Timers, adult?: Text „Mit Erwachsenen“, tip?: Tipp
+//   lv?: 1 leicht | 2 Messer, Herd oder Mixer (nur wenn stepLevel() in team.js falsch rät), same?: true = dasselbe Kind wie im Schritt davor
 //
 // Backofen-Temperaturen immer für Ober-/Unterhitze angeben; Umluft rechnet die App (20 °C weniger).
 // Texte kurz und klar für Kinder von 8 bis 14 Jahren, in der Du-Form.
@@ -37,11 +38,11 @@ export const RECIPES = [
     tools: ['großer Topf mit Deckel', 'kleiner Topf', 'Sieb', 'Schneidebrett', 'kleines Messer', 'Kochlöffel'],
     steps: [
       { t: 'Schäle {1} und {2}. Schneide beides in ganz kleine Würfel.', tip: KRALLE },
-      { t: 'Fülle den großen Topf zu zwei Dritteln mit Wasser. Gib {6} hinein, setz den Deckel auf und bring das Wasser zum Kochen.', dev: { type: 'herd', heat: 'hoch' }, tip: 'Mit Deckel kocht das Wasser viel schneller.' },
+      { t: 'Fülle den großen Topf zu zwei Dritteln mit Wasser. Gib {6} hinein, setz den Deckel auf und bring das Wasser zum Kochen.', dev: { type: 'herd', heat: 'hoch' }, tip: 'Mit Deckel kocht das Wasser viel schneller.', lv: 1 },
       { t: 'Erhitze {3} im kleinen Topf. Brate Zwiebel und Knoblauch darin an, bis sie glasig sind – also leicht durchsichtig.', dev: { type: 'herd', heat: 'mittel' }, timer: 3, tl: 'Zwiebeln anbraten' },
       { t: 'Gib {4} und {5} dazu und rühre um. Würze mit {7}, {8} und {9}. Lass die Soße mit Deckel leise köcheln.', dev: { type: 'herd', heat: 'niedrig' }, timer: 10, tl: 'Soße köcheln' },
       { t: 'Kocht das Wasser sprudelnd? Dann lass {0} vorsichtig hineingleiten und rühre einmal um. Koche sie ohne Deckel so lange, wie es auf der Packung steht.', dev: { type: 'herd', heat: 'mittelhoch' }, timer: 9, tl: 'Nudeln kochen', tip: 'Heißer Dampf! Halte Hände und Gesicht nicht direkt über den Topf.' },
-      { t: 'Fisch eine Nudel heraus, puste sie kalt und probiere: Sie soll weich sein, aber noch ein bisschen Biss haben. Das nennt man „al dente“.' },
+      { t: 'Fisch eine Nudel heraus, puste sie kalt und probiere: Sie soll weich sein, aber noch ein bisschen Biss haben. Das nennt man „al dente“.', lv: 2 },
       { t: 'Stell das Sieb ins Spülbecken und gieße die Nudeln ab.', adult: 'Der Topf ist schwer und das Wasser kochend heiß.' },
       { t: 'Verteile Nudeln und Soße auf die Teller und streu {10} darüber. Guten Appetit!' },
     ],
@@ -70,7 +71,7 @@ export const RECIPES = [
       { t: 'Rühre {6} mit {7} und einer Prise Salz zusammen. Streich die Soße mit dem Löffelrücken auf den Teig. Lass rundherum einen Finger breit Rand frei.' },
       { t: 'Schneide {9} in kleine Stücke und verteile alles auf der Pizza. Streu zum Schluss {8} darüber.', tip: KRALLE },
       { t: 'Schieb das Blech in den Ofen und backe die Pizza, bis der Käse goldbraun ist.', dev: { type: 'ofen', temp: 220, text: 'mittlere Schiene' }, timer: 18, tl: 'Pizza backen', adult: HOT },
-      { t: 'Hol das Blech mit Topflappen heraus. Lass die Pizza 2 Minuten abkühlen und schneide sie mit dem Pizzaschneider in Stücke.' },
+      { t: 'Hol das Blech mit Topflappen heraus. Lass die Pizza 2 Minuten abkühlen und schneide sie mit dem Pizzaschneider in Stücke.', adult: HOT },
     ],
   },
   {
@@ -90,12 +91,12 @@ export const RECIPES = [
     tools: ['Gemüsebürste', 'Schneidebrett', 'Messer', 'große Schüssel', 'Backblech mit Backpapier', 'Küchenschere', 'Gabel'],
     steps: [
       { t: 'Heize den Backofen vor.', dev: { type: 'ofen', temp: 200 } },
-      { t: 'Wasch {0} gründlich mit der Gemüsebürste. Schälen musst du sie nicht.' },
+      { t: 'Wasch {0} gründlich mit der Gemüsebürste. Schälen musst du sie nicht.', lv: 1 },
       { t: 'Schneide die Kartoffeln der Länge nach in Hälften, große in Viertel.', tip: 'Erst halbieren und dann mit der flachen Seite aufs Brett legen – so rollen sie nicht weg.' },
       { t: 'Gib die Kartoffeln in die Schüssel mit {1}, {2}, {3} und {4}. Misch alles mit den Händen, bis jede Kartoffel glänzt.' },
       { t: 'Verteile die Kartoffeln auf dem Blech, mit der Schnittfläche nach unten, und backe sie.', dev: { type: 'ofen', temp: 200, text: 'mittlere Schiene' }, timer: 35, tl: 'Kartoffeln backen', adult: HOT },
-      { t: 'Während die Kartoffeln backen: Rühre {5} mit {6} glatt. Schneide {7} mit der Küchenschere klein und rühre ihn unter. Schmecke mit {8} ab.', tip: 'Abschmecken heißt: probieren und nachwürzen, bis es dir schmeckt.' },
-      { t: 'Piekse mit einer Gabel in eine Kartoffel. Ist sie innen weich, sind alle fertig. Hol das Blech mit Topflappen heraus.' },
+      { t: 'Während die Kartoffeln backen: Rühre {5} mit {6} glatt. Schneide {7} mit der Küchenschere klein und rühre ihn unter. Schmecke mit {8} ab.', tip: 'Abschmecken heißt: probieren und nachwürzen, bis es dir schmeckt.', lv: 1 },
+      { t: 'Piekse mit einer Gabel in eine Kartoffel. Ist sie innen weich, sind alle fertig. Hol das Blech mit Topflappen heraus.', adult: HOT },
     ],
   },
   {
@@ -116,8 +117,8 @@ export const RECIPES = [
       { t: 'Gib {1} in einen Gefrierbeutel, verschließ ihn und roll mit dem Nudelholz darüber, bis Brösel entstehen.' },
       { t: 'Stell drei tiefe Teller nebeneinander. In den ersten kommen {2}, {3} und {4}. In den zweiten {5} – verquirle sie mit der Gabel. In den dritten die Cornflakes-Brösel.' },
       { t: 'Schneide {0} in Stücke, etwa so groß wie eine Walnuss.', adult: 'Rohes Hähnchen ist rutschig. Ein Erwachsener schneidet oder hilft dabei.' },
-      { t: 'Wende jedes Stück erst im Mehl, dann im Ei und zum Schluss in den Bröseln. Leg die Nuggets nebeneinander aufs Blech.', tip: 'Eine Hand für Trockenes (Mehl, Brösel), eine Hand fürs Ei – so kleben deine Finger nicht zu.' },
-      { t: 'Wasch dir jetzt gründlich die Hände mit Seife. Spül Brett, Messer und Teller heiß ab.', tip: 'Wichtig: An rohem Hähnchen können Keime sein. Nichts davon darf an andere Lebensmittel kommen.' },
+      { t: 'Wende jedes Stück erst im Mehl, dann im Ei und zum Schluss in den Bröseln. Leg die Nuggets nebeneinander aufs Blech.', tip: 'Eine Hand für Trockenes (Mehl, Brösel), eine Hand fürs Ei – so kleben deine Finger nicht zu.', same: true },
+      { t: 'Wasch dir jetzt gründlich die Hände mit Seife. Spül Brett, Messer und Teller heiß ab.', tip: 'Wichtig: An rohem Hähnchen können Keime sein. Nichts davon darf an andere Lebensmittel kommen.', lv: 1, same: true },
       { t: 'Träufle {6} über die Nuggets und backe sie goldbraun. Nach der Hälfte der Zeit einmal wenden.', dev: { type: 'ofen', temp: 200, text: 'mittlere Schiene' }, timer: 20, tl: 'Nuggets backen', adult: HOT },
       { t: 'Schneide ein großes Nugget auf: Innen darf nichts mehr rosa sein. Dazu passen Ofengemüse, Kartoffeln oder ein Dip.' },
     ],
@@ -148,7 +149,7 @@ export const RECIPES = [
       { t: 'Heb {9} mit dem Teigschaber unter.', tip: 'Unterheben heißt: vorsichtig von unten nach oben falten statt kräftig rühren.' },
       { t: 'Verteile den Teig mit zwei Esslöffeln auf die Förmchen. Jedes Förmchen wird etwa zu zwei Dritteln voll.' },
       { t: 'Schieb das Blech in den Ofen und backe die Muffins.', dev: { type: 'ofen', temp: 180, text: 'mittlere Schiene' }, timer: 20, tl: 'Muffins backen', adult: HOT },
-      { t: 'Stäbchenprobe: Stich mit dem Holzspieß in einen Muffin. Bleibt kein Teig daran kleben, sind sie fertig. Lass sie auf einem Gitter abkühlen.' },
+      { t: 'Stäbchenprobe: Stich mit dem Holzspieß in einen Muffin. Bleibt kein Teig daran kleben, sind sie fertig. Lass sie auf einem Gitter abkühlen.', adult: HOT },
     ],
   },
   {
@@ -168,12 +169,12 @@ export const RECIPES = [
     tools: ['Kastenform', 'Backpapier oder Butter', '2 Schüsseln', 'Gabel', 'Schneebesen', 'Holzspieß'],
     steps: [
       { t: 'Heize den Backofen vor. Fette die Kastenform ein oder leg sie mit Backpapier aus.', dev: { type: 'ofen', temp: 180 } },
-      { t: 'Schäl {0} und zerdrück sie in einer Schüssel mit der Gabel zu Brei.' },
+      { t: 'Schäl {0} und zerdrück sie in einer Schüssel mit der Gabel zu Brei.', lv: 1 },
       { t: 'Rühre {1}, {2} und {3} mit dem Schneebesen unter.' },
       { t: 'Misch in der zweiten Schüssel {4}, {5}, {6} und {7}. Rühre die Mischung kurz unter den Bananenbrei. Wer mag, hebt noch {8} unter.' },
       { t: 'Füll den Teig in die Form und streich ihn glatt.' },
       { t: 'Schieb die Form in den Ofen und backe das Bananenbrot.', dev: { type: 'ofen', temp: 180, text: 'untere Schiene' }, timer: 50, tl: 'Bananenbrot backen', adult: HOT, tip: 'Wird die Oberfläche zu dunkel, leg nach 30 Minuten ein Stück Alufolie darauf.' },
-      { t: 'Stäbchenprobe: Bleibt am Holzspieß kein Teig kleben, ist es fertig. Lass das Brot erst in der Form abkühlen, dann stürzt du es heraus.', timer: 15, tl: 'Bananenbrot abkühlen' },
+      { t: 'Stäbchenprobe: Bleibt am Holzspieß kein Teig kleben, ist es fertig. Lass das Brot erst in der Form abkühlen, dann stürzt du es heraus.', timer: 15, tl: 'Bananenbrot abkühlen', adult: 'Die Form ist noch sehr heiß. Nur mit Topflappen anfassen.' },
     ],
   },
   {
@@ -281,7 +282,7 @@ export const RECIPES = [
     ],
     tools: ['Standmixer', 'Gläser', 'Strohhalme'],
     steps: [
-      { t: 'Wasch {1} und zupf das Grün ab. Schäl {0} und brich sie in Stücke.' },
+      { t: 'Wasch {1} und zupf das Grün ab. Schäl {0} und brich sie in Stücke.', lv: 1 },
       { t: 'Gib das Obst, {2}, {3} und {4} in den Mixer. Setz den Deckel fest auf!', adult: 'Im Mixer sind scharfe Messer. Nie hineinfassen, solange der Stecker in der Steckdose ist.' },
       { t: 'Mix alles ganz fein.', dev: { type: 'standmixer', text: 'erst kurz langsam, dann höchste Stufe' }, timer: 1, tl: 'Smoothie mixen' },
       { t: 'Gieß den Smoothie in die Gläser und trink ihn gleich.', tip: 'Mit Strohhalm und einer Erdbeere am Glasrand sieht er aus wie im Café.' },
@@ -300,7 +301,7 @@ export const RECIPES = [
       { t: 'Gib {0} und drei Maiskörner in den Topf und setz den Deckel auf.', dev: { type: 'herd', heat: 'hoch' }, tip: 'Die drei Testkörner zeigen dir, wann das Öl heiß genug ist.' },
       { t: 'Sind die Testkörner aufgeploppt? Dann schütte {1} hinein, sodass der Boden bedeckt ist, und setz sofort den Deckel wieder auf.', dev: { type: 'herd', heat: 'mittelhoch' }, adult: 'Heißes Öl! Ein Erwachsener schüttet den Mais in den Topf.' },
       { t: 'Rüttle den Topf ab und zu mit Topflappen hin und her – aber Deckel zu lassen! Ploppt es nur noch alle 2 bis 3 Sekunden, nimm den Topf vom Herd.', dev: { type: 'herd', heat: 'mittelhoch' }, timer: 3, tl: 'Popcorn ploppt', adult: 'Topf und Griffe werden heiß.' },
-      { t: 'Schütte das Popcorn in die große Schüssel, streu {2} darüber und schüttle gut durch. Film ab!' },
+      { t: 'Schütte das Popcorn in die große Schüssel, streu {2} darüber und schüttle gut durch. Film ab!', lv: 2 },
     ],
   },
 
@@ -325,7 +326,7 @@ export const RECIPES = [
       { t: 'Schäl {1} und {2}. Schneide die Zwiebel klein und die Karotten in Scheiben.', tip: KRALLE },
       { t: 'Erhitze {3} im großen Topf und dünste die Zwiebel darin an, bis sie glasig ist.', dev: { type: 'herd', heat: 'mittel' }, timer: 3, tl: 'Zwiebel andünsten' },
       { t: 'Gib Kürbis und Karotten dazu und gieß {4} darüber. Bring alles zum Kochen.', dev: { type: 'herd', heat: 'hoch' } },
-      { t: 'Lass die Suppe mit Deckel köcheln, bis das Gemüse weich ist.', dev: { type: 'herd', heat: 'niedrig' }, timer: 20, tl: 'Suppe köcheln', tip: 'Weich ist es, wenn du ganz leicht mit der Gabel hineinstechen kannst.' },
+      { t: 'Lass die Suppe mit Deckel köcheln, bis das Gemüse weich ist.', dev: { type: 'herd', heat: 'niedrig' }, timer: 20, tl: 'Suppe köcheln', tip: 'Weich ist es, wenn du ganz leicht mit der Gabel hineinstechen kannst.', lv: 1 },
       { t: 'Nimm den Topf vom Herd und püriere die Suppe ganz fein.', dev: { type: 'puerierstab', text: 'Stab ganz eintauchen, erst dann einschalten' }, adult: 'Heiße Suppe kann spritzen. Ein Erwachsener püriert oder hält den Topf.' },
       { t: 'Rühre {5} unter und würze mit {6} und {7}.' },
     ],
@@ -372,8 +373,8 @@ export const RECIPES = [
     tools: ['Wasserkocher', 'Messbecher', 'große Schüssel', 'Teller zum Abdecken', 'Sieb', 'Schneidebrett', 'Messer'],
     steps: [
       { t: 'Koch Wasser im Wasserkocher und rühre daraus {1} an. Wie viel Brühpulver du brauchst, steht auf der Packung.', dev: { type: 'wasserkocher', text: 'Wasser zum Kochen bringen' }, adult: 'Kochendes Wasser – ein Erwachsener gießt oder hilft.' },
-      { t: 'Gib {0} in die Schüssel, gieß die heiße Brühe darüber und deck die Schüssel mit einem Teller ab.', timer: 5, tl: 'Couscous quellen' },
-      { t: 'Schneide {2}, {3} und {4} in kleine Stücke. Gieß {5} im Sieb ab.', tip: KRALLE },
+      { t: 'Gib {0} in die Schüssel, gieß die heiße Brühe darüber und deck die Schüssel mit einem Teller ab.', timer: 5, tl: 'Couscous quellen', adult: 'Die Brühe ist kochend heiß.' },
+      { t: 'Schneide {2}, {3} und {4} in kleine Stücke. Gieß {5} im Sieb ab.', tip: KRALLE, lv: 2 },
       { t: 'Zupf die Blätter von {8} ab und schneide sie klein.' },
       { t: 'Lockere den Couscous mit einer Gabel auf. Misch alles mit {6}, {7} und {9}.', tip: 'Im Kühlschrank hält sich der Salat bis zum nächsten Tag.' },
     ],
@@ -393,7 +394,7 @@ export const RECIPES = [
     ],
     tools: ['Sieb', 'Tasse', 'hohes Gefäß', 'Pürierstab', 'Schneidebrett', 'Messer', 'Schale'],
     steps: [
-      { t: 'Gieß {0} im Sieb ab. Fang dabei etwa 4 Esslöffel von der Flüssigkeit in einer Tasse auf.' },
+      { t: 'Gieß {0} im Sieb ab. Fang dabei etwa 4 Esslöffel von der Flüssigkeit in einer Tasse auf.', lv: 1 },
       { t: 'Gib die Kichererbsen mit {1}, {2}, {3}, {4}, {5} und {6} in das hohe Gefäß.' },
       { t: 'Püriere alles zu einer glatten Creme.', dev: { type: 'puerierstab', text: 'erst in kurzen Stößen, dann gleichmäßig' }, adult: 'Das Messer am Pürierstab ist sehr scharf. Erst den Stecker ziehen, dann sauber machen.', tip: 'Ist das Hummus zu fest, gib nach und nach etwas von der aufgefangenen Flüssigkeit dazu.' },
       { t: 'Wasch {7} und schneide es in fingerlange Sticks.', tip: KRALLE },
